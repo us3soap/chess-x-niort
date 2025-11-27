@@ -1,0 +1,37 @@
+name: Preview on Surge.sh
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build
+        run: npm run build
+        env:
+          NODE_ENV: production
+          VITE_STORAGE_MODE: localStorage
+      
+      - name: Install Surge
+        run: npm install -g surge
+      
+      - name: Deploy Preview
+        run: |
+          PREVIEW_URL="chess-x-niort-pr-${{ github.event.pull_request.number }}.surge.sh"
+          surge ./dist $PREVIEW_URL --token ${{ secrets.SURGE_TOKEN }}
+          echo "Preview URL: https://$PREVIEW_URL" >> $GITHUB_STEP_SUMMARY
